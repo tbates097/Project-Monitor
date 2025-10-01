@@ -1,0 +1,47 @@
+import sys
+import os
+import json
+
+sys.path.append(r"K:\10. Released Software\Shared Python Programs\production-2.1")
+from GenerateMCD import AerotechController
+
+def extract_mcd_params(mcd_path, dll_path, config_manager_path):
+    """Worker function to extract MCD parameters using specific DLL version"""
+    try:
+        print(f"Loading DLL from {dll_path}")
+        print(f"Using config manager from {config_manager_path}")
+        print(f"Reading MCD from {mcd_path}")
+        ms_params = AerotechController(
+            base_dir=os.path.dirname(__file__),
+            aerotech_dll_path=dll_path,
+            config_manager_path=config_manager_path,
+        )
+        print("Initializing AerotechController")
+        ms_params.initialize()
+        print("AerotechController initialized successfully")
+        print("Reading MCD file")
+        read_from_file = ms_params.MachineControllerDefinition.GetMethod("ReadFromFile")
+        mcd_obj = read_from_file.Invoke(None, [mcd_path])
+        print("MCD file read successfully")
+        print("Calculating servo parameters from MCD object")
+        ms_mcd_obj, _ = ms_params.calculate_from_current_mcd(mcd_obj)
+        servo_params = ms_params.inspect_mcd_object(ms_mcd_obj)
+        print("Servo parameters extracted successfully")
+        return servo_params
+        #return ms_mcd_obj
+    except Exception as e:
+        print(f'error: {str(e)}')
+
+if __name__ == "__main__":
+    print(f"length of sys.argv: {len(sys.argv)}")
+    if len(sys.argv) != 4:
+        print("Usage: mcd_worker.py <mcd_path> <dll_path> <config_manager_path>")
+        sys.exit(1)
+        
+    mcd_path = sys.argv[1]
+    dll_path = sys.argv[2]
+    config_manager_path = sys.argv[3]
+    print(f"Extracting MCD parameters from {mcd_path} using DLL {dll_path} and config manager {config_manager_path}")
+    servo_params = extract_mcd_params(mcd_path, dll_path, config_manager_path)
+    print(json.dumps(servo_params))
+
